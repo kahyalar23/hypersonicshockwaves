@@ -120,7 +120,7 @@ def analyze_bow_shocks():
         s = bs.summary()
         print(f"  {v['name']:<18}  {v['mach']:5.1f}  {v['radius']:5.1f}  "
               f"{s['standoff_ratio_delta_over_R']:6.3f}  {s['standoff_distance_m']:6.2f}  "
-              f"{s['stagnation_temp_ratio']:7.1f}")
+              f"{s['post_shock_temp_ratio']:7.1f}")
 
     # Plot each
     for v in VEHICLES:

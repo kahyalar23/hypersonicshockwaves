@@ -89,7 +89,7 @@ def main():
   KEY TAKEAWAYS:
   ─────────────
   • At Mach 32: Stagnation temp > 10,000 K — pure plasma!
-  • At Mach 10: This simplified model gives ~2.4 m standoff
+  • At Mach 10: the bow shock stands ~0.9 m off the 6 m-radius heat shield (Billig correlation)
   • At Mach 7.6: Peak dynamic pressure — structural design driver
   • The bow shock 'air cushion' keeps Orion's heat shield alive
   • Without it, the capsule would melt instantly

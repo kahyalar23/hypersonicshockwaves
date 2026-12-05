@@ -363,7 +363,7 @@ def bow_shock(mach: float, nose_radius_meters: float = 1.0,
         BowShockResult object with .plot() method and attributes:
         - standoff_distance: How far shock stands off from nose [m]
         - standoff_ratio: δ/R (dimensionless)
-        - shock_curvature_radius: Radius of shock at stagnation [m]
+        - shock_curvature_radius: Radius of curvature of the shock at the stagnation line [m]
         - pitot_pressure_ratio: Stagnation pressure divided by free-stream pressure
         - normal_shock: The normal shock at the nose tip
 
@@ -379,10 +379,12 @@ def bow_shock(mach: float, nose_radius_meters: float = 1.0,
     if body_type not in ("sphere", "cylinder"):
         raise ValueError("body_type must be 'sphere' or 'cylinder'")
 
-    # Billig constants (curve fits from experiments)
+    # Billig (1967) correlations:
+    #   standoff   delta/R = A * exp(B / M^2)
+    #   curvature  Rc/R    = C * exp(D / (M - 1)^E)
     constants = {
-        "sphere": {"A": 0.386, "B": 4.67, "C": 0.0455, "D": 0.6},
-        "cylinder": {"A": 0.386, "B": 4.67, "C": 0.0455, "D": 0.6},
+        "sphere":   {"A": 0.143, "B": 3.24, "C": 1.143, "D": 0.54, "E": 1.2},
+        "cylinder": {"A": 0.386, "B": 4.67, "C": 1.386, "D": 1.8,  "E": 0.75},
     }
     c = constants[body_type]
 
@@ -390,11 +392,8 @@ def bow_shock(mach: float, nose_radius_meters: float = 1.0,
     M = mach
     g = gamma
 
-    # Standoff distance δ = R * A * exp(B / M²)
     standoff = R * c["A"] * math.exp(c["B"] / M**2)
-
-    # Shock curvature radius at stagnation point
-    Rc = R * c["C"] * M ** c["D"]
+    Rc = R * c["C"] * math.exp(c["D"] / (M - 1) ** c["E"])
 
     # Normal shock at stagnation point (where flow hits head-on)
     ns = normal_shock(M, gamma)
@@ -441,8 +440,9 @@ class BowShockResult:
             "total_pressure_recovery_p02_over_p01": self.normal_shock[
                 "stagnation_pressure_ratio"
             ],
-            "stagnation_temp_ratio": self.normal_shock["temperature_ratio"],
-            "stagnation_pressure_ratio_ns": self.normal_shock["pressure_ratio"],
+            "stagnation_temp_ratio": round(1 + (self.gamma - 1) / 2 * self.mach ** 2, 3),  # T0 / T_inf
+            "post_shock_temp_ratio": self.normal_shock["temperature_ratio"],                # T2 / T1
+            "post_shock_pressure_ratio": self.normal_shock["pressure_ratio"],               # p2 / p1
         }
 
     def pretty(self) -> str:
@@ -452,8 +452,10 @@ class BowShockResult:
             "[INFO] WHAT THIS MEANS:",
             f"  * Shock stands off {r['standoff_distance_m']:.2f} m from nose",
             f"  * That's {r['standoff_ratio_delta_over_R']:.3f} nose radii",
-            f"  * Stagnation temp: {r['stagnation_temp_ratio']:.1f}x freestream",
-            f"  * Stagnation pressure: {r['stagnation_pressure_ratio_ns']:.0f}x freestream",
+            f"  * Gas just behind the shock: {r['post_shock_temp_ratio']:.1f}x hotter, "
+            f"{r['post_shock_pressure_ratio']:.0f}x higher pressure than free stream",
+            f"  * Stagnation temperature at the nose: {r['stagnation_temp_ratio']:.1f}x free stream (ideal gas)",
+            f"  * Pitot (nose) pressure: {r['pitot_pressure_ratio_p02_over_p1']:.0f}x free stream",
             f"  * This 'air cushion' protects the vehicle!",
         ]
         return _format_result(

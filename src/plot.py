@@ -132,13 +132,13 @@ def plot_bow_shock_shape(result: BowShockResult,
     delta = result.standoff_distance
     Rc = result.shock_curvature_radius
 
-    # Generate shock shape using Billig hyperbola approximation
-    eps = 1.0 + 0.8 / (M - 1)**0.5  # Eccentricity
-    y_max = 5.0 * R
+    # Billig (1967) shock shape: hyperbola asymptotic to the free-stream Mach angle mu
+    mu = math.asin(1.0 / M)
+    y_max = 3.0 * R
     y = np.linspace(0, y_max, 300)
-
-    # Billig hyperbola: x measured from body vertex
-    x_shock = -delta - Rc * (np.sqrt(1.0 + (y / Rc)**2 / eps**2) - 1.0)
+    # x measured from the body vertex, positive downstream (body extends to +x);
+    # the shock starts delta upstream of the nose and bends back around the body
+    x_shock = -delta + Rc / math.tan(mu) ** 2 * (np.sqrt(1.0 + (y * math.tan(mu) / Rc) ** 2) - 1.0)
 
     # Body shape (sphere nose)
     theta = np.linspace(-math.pi / 2, math.pi / 2, 200)
@@ -178,8 +178,8 @@ def plot_bow_shock_shape(result: BowShockResult,
     # Stagnation point marker
     ax.plot([0], [0], "ro", ms=8, label="Stagnation point")
 
-    ax.set_xlabel("x / R (axial distance)")
-    ax.set_ylabel("y / R (radial distance)")
+    ax.set_xlabel("x [m] (axial distance from the nose)")
+    ax.set_ylabel("y [m] (radial distance)")
     ax.set_aspect("equal")
     ax.legend(loc="upper right")
 
@@ -395,7 +395,7 @@ def plot_shock_comparison(mach: float = 10,
     ax.set_title(f"4. Bow Shock (R = {nose_radius}m)")
     b = results["bow"]
     ax.text(0.5, 0.7, f"M∞ = {mach}\nδ/R = {b['standoff_ratio_delta_over_R']:.3f}\n"
-           f"T₂/T₁ = {b['stagnation_temp_ratio']:.1f}\n"
+           f"T₂/T₁ = {b['post_shock_temp_ratio']:.1f}\n"
            f"p₀₂/p₀₁ = {b['total_pressure_recovery_p02_over_p01']:.4f}",
            ha="center", va="center", transform=ax.transAxes, fontsize=12,
            bbox=dict(boxstyle="round,pad=0.5", fc="gold", alpha=0.8))

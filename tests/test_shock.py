@@ -60,6 +60,22 @@ class BowShockTests(unittest.TestCase):
         )
         self.assertTrue(math.isfinite(large.pitot_pressure_ratio))
 
+    def test_billig_sphere_and_cylinder_values(self):
+        # Billig (1967): sphere delta/R = 0.143 exp(3.24/M^2), cylinder delta/R = 0.386 exp(4.67/M^2)
+        self.assertAlmostEqual(bow_shock(10, 1).standoff_ratio, 0.143 * math.exp(0.0324), places=10)
+        self.assertAlmostEqual(bow_shock(10, 1, body_type="cylinder").standoff_ratio,
+                               0.386 * math.exp(0.0467), places=10)
+        # shock is always wider (flatter) than the body at the nose
+        self.assertGreater(bow_shock(10, 1).shock_curvature_radius, 1.0)
+
+    def test_standoff_shrinks_with_mach(self):
+        ratios = [bow_shock(M, 1).standoff_ratio for M in (3, 5, 10, 25)]
+        self.assertEqual(ratios, sorted(ratios, reverse=True))
+
+    def test_stagnation_temperature_ratio(self):
+        s = bow_shock(5, 1).summary()
+        self.assertAlmostEqual(s["stagnation_temp_ratio"], 1 + 0.2 * 25, places=3)
+
     def test_rejects_non_positive_radius(self):
         with self.assertRaises(ValueError):
             bow_shock(7.6, 0)
